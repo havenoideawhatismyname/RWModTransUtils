@@ -7,9 +7,12 @@ using System.Threading.Tasks;
 using Mono.Cecil.Cil;
 using MonoMod.Cil;
 using MonoMod.RuntimeDetour;
+using RWModTransUtils.Misc;
 
-namespace RWModTransUtils
+namespace RWModTransUtils.Hooks
 {
+    [Credits(author: "实验喵")]
+    [Obsolete]
     public class ApplyCRSPatch
     {
         // 感谢实验喵老师贡献的代码AWA

@@ -2,41 +2,161 @@
 using Menu;
 using Menu.Remix.MixedUI;
 using RWCustom;
+using RWModTransUtils.Core;
+using RWModTransUtils.Misc;
 
-namespace RWModTransUtils
+namespace RWModTransUtils.Hooks
 {
     public class AddInGameTanslator
     {
         public static void Hook()
         {
-            // 常见的remix menu套件
-            //On.Menu.Remix.MixedUI.OpTab.ctor += OpTab_ctor;
-            On.Menu.Remix.MixedUI.OpLabel.ctor_float_float_string_bool += OpLabel_ctor_float_float_string_bool;
-            On.Menu.Remix.MixedUI.OpLabel.ctor_Vector2_Vector2_string_FLabelAlignment_bool_FTextParams += OpLabel_ctor_Vector2_Vector2_string_FLabelAlignment_bool_FTextParams;
-            //On.ConfigurableBase.ctor += ConfigurableBase_ctor;
-            //On.ConfigurableInfo.ctor += ConfigurableInfo_ctor;
-            // 全是这些东西……
-            On.Menu.Remix.MixedUI.UIelement.DisplayDescription += UIelement_DisplayDescription;
-            On.Menu.Remix.MixedUI.OpCheckBox.DisplayDescription += OpCheckBox_DisplayDescription;
-            On.Menu.Remix.MixedUI.OpTextBox.DisplayDescription += OpTextBox_DisplayDescription;
-            On.Menu.Remix.MixedUI.OpKeyBinder.DisplayDescription += OpKeyBinder_DisplayDescription;
-            On.Menu.Remix.MixedUI.OpFloatSlider.DisplayDescription += OpFloatSlider_DisplayDescription;
-            On.Menu.Remix.MixedUI.OpColorPicker.DisplayDescription += OpColorPicker_DisplayDescription;
-            On.Menu.Remix.MixedUI.OpComboBox.DisplayDescription += OpComboBox_DisplayDescription;
-            On.Menu.Remix.MixedUI.OpRadioButton.DisplayDescription += OpRadioButton_DisplayDescription;
-            On.Menu.Remix.MixedUI.OpSimpleButton.DisplayDescription += OpSimpleButton_DisplayDescription;
-            On.Menu.Remix.MixedUI.OpSlider.DisplayDescription += OpSlider_DisplayDescription;
-            On.Menu.Remix.MixedUI.OpDragger.DisplayDescription += OpDragger_DisplayDescription;
-            On.Menu.Remix.MixedUI.OpHoldButton.DisplayDescription += OpHoldButton_DisplayDescription;
-            On.Menu.Remix.MixedUI.OpUpdown.DisplayDescription += OpUpdown_DisplayDescription;
-            On.Menu.Remix.MixedUI.OpListBox.DisplayDescription += OpListBox_DisplayDescription;
-            // 迭代器对话
-            On.Conversation.TextEvent.ctor += TextEvent_ctor;
-            // HUD&MENU
-            On.Menu.MenuLabel.ctor += MenuLabel_ctor;
-            On.FLabel.ctor_string_string_FTextParams += FLabel_ctor_string_string_FTextParams;
-        }
+            HookManager.Register("Menu.Remix.MixedUI.OpLabel.ctor_float_float_string_bool",
+                new HookManager.HookData()
+                {
+                    InitializeHooks = () => On.Menu.Remix.MixedUI.OpLabel.ctor_float_float_string_bool += OpLabel_ctor_float_float_string_bool,
+                    UnInitializeHooks = () => On.Menu.Remix.MixedUI.OpLabel.ctor_float_float_string_bool -= OpLabel_ctor_float_float_string_bool
+                });
 
+            HookManager.Register("Menu.Remix.MixedUI.OpLabel.ctor_Vector2_Vector2_string_FLabelAlignment_bool_FTextParams",
+                new HookManager.HookData()
+                {
+                    InitializeHooks = () => On.Menu.Remix.MixedUI.OpLabel.ctor_Vector2_Vector2_string_FLabelAlignment_bool_FTextParams += OpLabel_ctor_Vector2_Vector2_string_FLabelAlignment_bool_FTextParams,
+                    UnInitializeHooks = () => On.Menu.Remix.MixedUI.OpLabel.ctor_Vector2_Vector2_string_FLabelAlignment_bool_FTextParams -= OpLabel_ctor_Vector2_Vector2_string_FLabelAlignment_bool_FTextParams,
+                });
+
+            HookManager.Register("Menu.Remix.MixedUI.UIelement.DisplayDescription",
+                new HookManager.HookData()
+                {
+                    InitializeHooks = () => On.Menu.Remix.MixedUI.UIelement.DisplayDescription += UIelement_DisplayDescription,
+                    UnInitializeHooks = () => On.Menu.Remix.MixedUI.UIelement.DisplayDescription -= UIelement_DisplayDescription,
+                });
+
+            HookManager.Register("Menu.Remix.MixedUI.OpCheckBox.DisplayDescription",
+                new HookManager.HookData()
+                {
+                    InitializeHooks = () => On.Menu.Remix.MixedUI.OpCheckBox.DisplayDescription += OpCheckBox_DisplayDescription,
+                    UnInitializeHooks = () => On.Menu.Remix.MixedUI.OpCheckBox.DisplayDescription -= OpCheckBox_DisplayDescription,
+                });
+
+            HookManager.Register("Menu.Remix.MixedUI.OpTextBox.DisplayDescription",
+                new HookManager.HookData()
+                {
+                    InitializeHooks = () => On.Menu.Remix.MixedUI.OpTextBox.DisplayDescription += OpTextBox_DisplayDescription,
+                    UnInitializeHooks = () => On.Menu.Remix.MixedUI.OpTextBox.DisplayDescription -= OpTextBox_DisplayDescription,
+                });
+
+            HookManager.Register("Menu.Remix.MixedUI.OpKeyBinder.DisplayDescription",
+                new HookManager.HookData()
+                {
+                    InitializeHooks = () => On.Menu.Remix.MixedUI.OpKeyBinder.DisplayDescription += OpKeyBinder_DisplayDescription,
+                    UnInitializeHooks = () => On.Menu.Remix.MixedUI.OpKeyBinder.DisplayDescription -= OpKeyBinder_DisplayDescription,
+                });
+
+            HookManager.Register("Menu.Remix.MixedUI.OpFloatSlider.DisplayDescription",
+                new HookManager.HookData()
+                {
+                    InitializeHooks = () => On.Menu.Remix.MixedUI.OpFloatSlider.DisplayDescription += OpFloatSlider_DisplayDescription,
+                    UnInitializeHooks = () => On.Menu.Remix.MixedUI.OpFloatSlider.DisplayDescription -= OpFloatSlider_DisplayDescription,
+                });
+
+            HookManager.Register("Menu.Remix.MixedUI.OpColorPicker.DisplayDescription",
+                new HookManager.HookData()
+                {
+                    InitializeHooks = () => On.Menu.Remix.MixedUI.OpColorPicker.DisplayDescription += OpColorPicker_DisplayDescription,
+                    UnInitializeHooks = () => On.Menu.Remix.MixedUI.OpColorPicker.DisplayDescription -= OpColorPicker_DisplayDescription,
+                });
+
+            HookManager.Register("Menu.Remix.MixedUI.OpComboBox.DisplayDescription",
+                new HookManager.HookData()
+                {
+                    InitializeHooks = () => On.Menu.Remix.MixedUI.OpComboBox.DisplayDescription += OpComboBox_DisplayDescription,
+                    UnInitializeHooks = () => On.Menu.Remix.MixedUI.OpComboBox.DisplayDescription -= OpComboBox_DisplayDescription,
+                });
+
+            HookManager.Register("Menu.Remix.MixedUI.OpRadioButton.DisplayDescription",
+                new HookManager.HookData()
+                {
+                    InitializeHooks = () => On.Menu.Remix.MixedUI.OpRadioButton.DisplayDescription += OpRadioButton_DisplayDescription,
+                    UnInitializeHooks = () => On.Menu.Remix.MixedUI.OpRadioButton.DisplayDescription -= OpRadioButton_DisplayDescription,
+                });
+
+            HookManager.Register("Menu.Remix.MixedUI.OpSimpleButton.DisplayDescription",
+                new HookManager.HookData()
+                {
+                    InitializeHooks = () => On.Menu.Remix.MixedUI.OpSimpleButton.DisplayDescription += OpSimpleButton_DisplayDescription,
+                    UnInitializeHooks = () => On.Menu.Remix.MixedUI.OpSimpleButton.DisplayDescription -= OpSimpleButton_DisplayDescription,
+                });
+
+            HookManager.Register("Menu.Remix.MixedUI.OpSlider.DisplayDescription",
+                new HookManager.HookData()
+                {
+                    InitializeHooks = () => On.Menu.Remix.MixedUI.OpSlider.DisplayDescription += OpSlider_DisplayDescription,
+                    UnInitializeHooks = () => On.Menu.Remix.MixedUI.OpSlider.DisplayDescription -= OpSlider_DisplayDescription,
+                });
+
+            HookManager.Register("Menu.Remix.MixedUI.OpDragger.DisplayDescription",
+                new HookManager.HookData()
+                {
+                    InitializeHooks = () => On.Menu.Remix.MixedUI.OpDragger.DisplayDescription += OpDragger_DisplayDescription,
+                    UnInitializeHooks = () => On.Menu.Remix.MixedUI.OpDragger.DisplayDescription -= OpDragger_DisplayDescription,
+                });
+
+            HookManager.Register("Menu.Remix.MixedUI.OpHoldButton.DisplayDescription",
+                new HookManager.HookData()
+                {
+                    InitializeHooks = () => On.Menu.Remix.MixedUI.OpHoldButton.DisplayDescription += OpHoldButton_DisplayDescription,
+                    UnInitializeHooks = () => On.Menu.Remix.MixedUI.OpHoldButton.DisplayDescription -= OpHoldButton_DisplayDescription,
+                });
+
+            HookManager.Register("Menu.Remix.MixedUI.OpUpdown.DisplayDescription",
+                new HookManager.HookData()
+                {
+                    InitializeHooks = () => On.Menu.Remix.MixedUI.OpUpdown.DisplayDescription += OpUpdown_DisplayDescription,
+                    UnInitializeHooks = () => On.Menu.Remix.MixedUI.OpUpdown.DisplayDescription -= OpUpdown_DisplayDescription,
+                });
+
+            HookManager.Register("Menu.Remix.MixedUI.OpListBox.DisplayDescription",
+                new HookManager.HookData()
+                {
+                    InitializeHooks = () => On.Menu.Remix.MixedUI.OpListBox.DisplayDescription += OpListBox_DisplayDescription,
+                    UnInitializeHooks = () => On.Menu.Remix.MixedUI.OpListBox.DisplayDescription -= OpListBox_DisplayDescription,
+                });
+
+            HookManager.Register("Conversation.TextEvent.ctor",
+                new HookManager.HookData()
+                {
+                    InitializeHooks = () => On.Conversation.TextEvent.ctor += TextEvent_ctor,
+                    UnInitializeHooks = () => On.Conversation.TextEvent.ctor -= TextEvent_ctor,
+                });
+
+            HookManager.Register("Menu.MenuLabel.ctor",
+                new HookManager.HookData()
+                {
+                    InitializeHooks = () => On.Menu.MenuLabel.ctor += MenuLabel_ctor,
+                    UnInitializeHooks = () => On.Menu.MenuLabel.ctor -= MenuLabel_ctor,
+                });
+
+            HookManager.Register("FLabel.ctor_string_string_FTextParams",
+                new HookManager.HookData()
+                {
+                    InitializeHooks = () => On.FLabel.ctor_string_string_FTextParams += FLabel_ctor_string_string_FTextParams,
+                    UnInitializeHooks = () => On.FLabel.ctor_string_string_FTextParams -= FLabel_ctor_string_string_FTextParams,
+                });
+
+            HookManager.Register("HUD.TextPrompt.InitNextMessage",
+                new HookManager.HookData()
+                {
+                    InitializeHooks = () => On.HUD.TextPrompt.InitNextMessage += TextPrompt_InitNextMessage,
+                    UnInitializeHooks = () => On.HUD.TextPrompt.InitNextMessage -= TextPrompt_InitNextMessage,
+                });
+        }
+        private static void TextPrompt_InitNextMessage(On.HUD.TextPrompt.orig_InitNextMessage orig, HUD.TextPrompt self)
+        {
+            self.messages[0].text = Translate(self.messages[0].text);
+
+            orig?.Invoke(self);
+        }
         public static string Translate(string text)
         {
             string text2 = Custom.rainWorld.inGameTranslator.Translate(text);
@@ -91,7 +211,7 @@ namespace RWModTransUtils
 
         private static void FLabel_ctor_string_string_FTextParams(On.FLabel.orig_ctor_string_string_FTextParams orig, FLabel self, string fontName, string text, FTextParams textParams)
         {
-            string newText = (RemixMenu.disableFLabelIGT.Value) ? text : Translate(text);
+            string newText = RemixMenu.disableFLabelIGT.Value ? text : Translate(text);
             orig.Invoke(self, fontName, newText, textParams);
         }
 
