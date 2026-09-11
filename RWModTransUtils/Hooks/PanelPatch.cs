@@ -20,7 +20,16 @@ namespace RWModTransUtils.Hooks
                new HookManager.HookData()
                {
                    RequireSingleThread = true,
-                   InitializeHooks = () => Plugin.Harmony.Patch(AccessTools.Constructor(typeof(DevInterface.Panel)),
+                   InitializeHooks = () => Plugin.Harmony.Patch(AccessTools.Constructor(
+                   typeof(DevInterface.Panel),
+                   new[] {
+                       typeof(DevInterface.DevUI),
+                       typeof(string),
+                       typeof(DevInterface.DevUINode),
+                       typeof(UnityEngine.Vector2),
+                       typeof(UnityEngine.Vector2),
+                       typeof(string)
+                   }),
                 transpiler: new HarmonyMethod(AccessTools.Method(typeof(PanelPatch), "PanelCtorTranspiler"))),
                    UnInitializeHooks = () => Plugin.Harmony.Unpatch(AccessTools.Constructor(typeof(DevInterface.Panel)),
                 HarmonyPatchType.Transpiler),

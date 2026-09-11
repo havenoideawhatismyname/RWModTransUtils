@@ -150,6 +150,26 @@ namespace RWModTransUtils.Hooks
                     InitializeHooks = () => On.HUD.TextPrompt.InitNextMessage += TextPrompt_InitNextMessage,
                     UnInitializeHooks = () => On.HUD.TextPrompt.InitNextMessage -= TextPrompt_InitNextMessage,
                 });
+
+            HookManager.Register("MultiplayerUnlocks.LevelDisplayName",
+                new HookManager.HookData()
+                {
+                InitializeHooks = () => On.MultiplayerUnlocks.LevelDisplayName += MultiplayerUnlocks_LevelDisplayName,
+                UnInitializeHooks = () => On.MultiplayerUnlocks.LevelDisplayName -= MultiplayerUnlocks_LevelDisplayName,
+                });
+        }
+        private static string MultiplayerUnlocks_LevelDisplayName(On.MultiplayerUnlocks.orig_LevelDisplayName orig, string s)
+        {
+            string result = orig?.Invoke(s);
+            try
+            {
+                result = Translate(result);
+            }
+            catch (Exception ex)
+            {
+                Plugin.Logger.LogError(ex);
+            }
+            return result;
         }
         private static void TextPrompt_InitNextMessage(On.HUD.TextPrompt.orig_InitNextMessage orig, HUD.TextPrompt self)
         {
