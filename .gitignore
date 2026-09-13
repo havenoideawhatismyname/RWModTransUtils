@@ -1,9 +1,4 @@
-﻿### Example user template template
-### Example user template
-
-RWModTransUtils/obj/
-
-# IntelliJ project files
+﻿# IntelliJ project files
 .idea
 *.iml
 out
