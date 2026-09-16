@@ -33,7 +33,7 @@ namespace RWModTransUtils
 			orig.Invoke(self);
 			if (inited) return;
             AddInGameTanslator.Hook();
-            //ApplyCRSPatch.Patch();
+            ApplyCRSPatch.Patch();
             PanelPatch.Apply();
             DeveloperCommentaryPatch.Apply();
             HuntChallengePatch.Apply();

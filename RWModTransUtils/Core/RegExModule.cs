@@ -133,8 +133,6 @@ namespace RWModTransUtils.Core
             {
                 if (EnableRegEX())
                 {
-                    UnityEngine.Debug.Log($"RegExModule: Checking {regexTranslations.Count} regex patterns for translation");
-
                     if (regexTranslations.Count > 0)
                     {
                         foreach (var regexPair in regexTranslations)
