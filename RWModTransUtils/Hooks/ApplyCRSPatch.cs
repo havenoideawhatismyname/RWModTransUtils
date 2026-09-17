@@ -1,12 +1,10 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Text;
-using System.Threading.Tasks;
 using Mono.Cecil.Cil;
 using MonoMod.Cil;
 using MonoMod.RuntimeDetour;
+using RWModTransUtils.Core;
 using RWModTransUtils.Misc;
 
 namespace RWModTransUtils.Hooks
@@ -16,11 +14,6 @@ namespace RWModTransUtils.Hooks
     public class ApplyCRSPatch
     {
         // 感谢实验喵老师贡献的代码AWA
-        private static void Modify(MethodBase from, ILContext.Manipulator manipulator)
-        {
-            new ILHook(from, manipulator).Apply();
-        }
-
         private static Type FindType(string fullName)
         {
             return AppDomain.CurrentDomain.GetAssemblies().Select(assembly => assembly.GetType(fullName)).FirstOrDefault(type => type != null);
@@ -28,7 +21,7 @@ namespace RWModTransUtils.Hooks
 
         public static void Patch()
         {
-            var logger = BepInEx.Logging.Logger.CreateLogSource("RWModTransUtils");
+            var logger = Plugin.Logger;
             // 1. 定义目标方法的完整类型名和方法名
             const string targetTypeName = "CustomRegions.Collectables.Encryption";
             const string targetMethodName = "EncryptAllCustomPearls";
@@ -56,24 +49,32 @@ namespace RWModTransUtils.Hooks
                 return;
             }
 
-            // 4. 如果方法找到了，应用 Harmony 补丁
-            try
-            {
-                Modify(targetMethod, il =>
+            // 4. 交由 HookManager 管理 IL 补丁的初始化和卸载
+            ILHook hook = null;
+            HookManager.Register($"{targetTypeName}.{targetMethodName}",
+                new HookManager.HookData()
                 {
-                    var c = new ILCursor(il)
+                    InitializeHooks = () =>
                     {
-                        Index = 0
-                    };
-                    c.Emit(OpCodes.Ret);
-                }
-                );
-                logger.LogInfo($"Success: Successfully patched '{targetTypeName}.{targetMethodName}' to prevent execution.");
-            }
-            catch (Exception e)
-            {
-                logger.LogError($"Error: Failed to patch '{targetTypeName}.{targetMethodName}'. Exception: {e}");
-            }
+                        if (hook != null)
+                            return;
+
+                        hook = new ILHook(targetMethod, il =>
+                        {
+                            var c = new ILCursor(il)
+                            {
+                                Index = 0
+                            };
+                            c.Emit(OpCodes.Ret);
+                        });
+                        logger.LogInfo($"Success: Successfully patched '{targetTypeName}.{targetMethodName}' to prevent execution.");
+                    },
+                    UnInitializeHooks = () =>
+                    {
+                        hook?.Dispose();
+                        hook = null;
+                    },
+                });
         }
     }
 }
