@@ -10,7 +10,6 @@ using RWModTransUtils.Misc;
 namespace RWModTransUtils.Hooks
 {
     [Credits(author: "实验喵")]
-    [Obsolete]
     public class ApplyCRSPatch
     {
         // 感谢实验喵老师贡献的代码AWA

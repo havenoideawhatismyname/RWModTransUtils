@@ -30,14 +30,15 @@ namespace RWModTransUtils.Core
         // 自定义替换条目
         public class ExtTranslationData
         {
-            public string matchText;          // 原始匹配文本
+            public string matchText;          // 原始匹配文本（文件里的写法）
             public string replaceText;        // 替换文本
             public string processedMatch;     // 经过符号替换后的匹配文本（用于快速查找）
+            public string conditionKey;       // 条件段原文，用于「同匹配 + 同条件」去重
             public List<Func<bool>> conditions; // 所有条件的检查函数列表
         }
 
-        // 存储所有自定义翻译条目（键为 processedMatch）
-        public static Dictionary<string, ExtTranslationData> datas = new Dictionary<string, ExtTranslationData>();
+        // 存储所有自定义翻译条目（键 = processedMatch，值 = 同一匹配文本的候选列表）
+        public static Dictionary<string, List<ExtTranslationData>> datas = new Dictionary<string, List<ExtTranslationData>>();
 
         public static Dictionary<string, string> TranslationSymbol = new Dictionary<string, string>()
         {
@@ -61,6 +62,56 @@ namespace RWModTransUtils.Core
             { "#NL#", "\n" },
             { "#CR#", "\r" }
         };
+
+        // 把文件里写的 C 风格转义解码成真实字符（\" \r \n \t \\ \|）
+        private static string DecodeFileEscapes(string text)
+        {
+            if (string.IsNullOrEmpty(text) || text.IndexOf('\\') < 0) return text;
+
+            var sb = new StringBuilder(text.Length);
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                if (c != '\\' || i + 1 >= text.Length)
+                {
+                    sb.Append(c);
+                    continue;
+                }
+
+                char next = text[i + 1];
+                switch (next)
+                {
+                    case 'n': sb.Append('\n'); i++; break;
+                    case 'r': sb.Append('\r'); i++; break;
+                    case 't': sb.Append('\t'); i++; break;
+                    case '"': sb.Append('"'); i++; break;
+                    case '\'': sb.Append('\''); i++; break;
+                    case '\\': sb.Append('\\'); i++; break;
+                    case '|': sb.Append('|'); i++; break;
+                    default: sb.Append(c); break; // 未知转义：保留反斜杠原样
+                }
+            }
+
+            return sb.ToString();
+        }
+
+        // 真实字符 → 查找键（| \t " \ LF CR → #SEPARATRIX# / #TAB# / #QUOTE# / #BACKSLASH# / #NL# / #CR#）
+        private static string Tokenize(string text)
+        {
+            string result = text;
+            foreach (var kv in TranslationSymbol)
+                result = result.Replace(kv.Key, kv.Value);
+            return result;
+        }
+
+        // 查找键 / 译文里的记号 → 真实字符
+        private static string Detokenize(string text)
+        {
+            string result = text;
+            foreach (var kv in AntiTranslationSymbol)
+                result = result.Replace(kv.Key, kv.Value);
+            return result;
+        }
 
         internal static void Apply()
         {
@@ -138,7 +189,9 @@ namespace RWModTransUtils.Core
             string matchText = parts[1].Trim();
             string replaceText = parts[2].Trim();
 
-            // 解析条件
+            if (matchText.Length == 0) return;
+
+            // 解析条件：只要有一项写错，整行跳过。
             var conditions = new List<Func<bool>>();
             if (!string.IsNullOrEmpty(conditionPart))
             {
@@ -146,6 +199,8 @@ namespace RWModTransUtils.Core
                 foreach (string cond in conds)
                 {
                     string trimmed = cond.Trim();
+                    if (trimmed.Length == 0) continue;
+
                     bool negate = false;
                     if (trimmed.StartsWith("!"))
                     {
@@ -153,51 +208,71 @@ namespace RWModTransUtils.Core
                         trimmed = trimmed.Substring(1);
                     }
 
-                    string[] keyValue = trimmed.Split(':');
-                    if (keyValue.Length != 2) continue; // 格式错误
-
-                    string type = keyValue[0].ToLowerInvariant();
-                    string data = keyValue[1];
-
-                    if (_conditionCheckers.TryGetValue(type, out var checker))
+                    // 只在第一个冒号处切分，避免 mod 数据里含冒号时被误判
+                    int sep = trimmed.IndexOf(':');
+                    if (sep <= 0 || sep + 1 >= trimmed.Length)
                     {
-                        // 包装检查器，添加取反逻辑
-                        Func<bool> condition = () =>
-                        {
-                            bool result = checker(data);
-                            return negate ? !result : result;
-                        };
-                        conditions.Add(condition);
+                        Plugin.Logger.LogWarning($"Malformed condition '{cond.Trim()}' in line: {line} skipped the line");
+                        return;
                     }
-                    else
+
+                    string type = trimmed.Substring(0, sep).Trim().ToLowerInvariant();
+                    string data = trimmed.Substring(sep + 1).Trim();
+
+                    ConditionChecker checker;
+                    if (!_conditionCheckers.TryGetValue(type, out checker))
                     {
-                        Plugin.Logger.LogWarning($"Unknown condition type: {type} in line: {line}");
+                        Plugin.Logger.LogWarning($"Unknown condition type: {type} in line: {line} skipped the line");
+                        return;
                     }
+
+                    bool capturedNegate = negate;
+                    string capturedData = data;
+                    conditions.Add(() => capturedNegate ? !checker(capturedData) : checker(capturedData));
+                }
+
+                if (conditions.Count == 0)
+                {
+                    Plugin.Logger.LogWarning($"Empty condition '{conditionPart}' in line: {line} —— 整行已跳过");
+                    return;
                 }
             }
 
-            // 如果没有条件（或条件为空），则视为总是启用
+            // 没有条件 = 恒真（保留旧行为，但显式写出来，不与"条件写错"混淆）
             if (conditions.Count == 0)
-            {
                 conditions.Add(() => true);
-            }
 
-            // 应用符号替换，生成 processedMatch
-            string processed = matchText;
-            foreach (var kv in TranslationSymbol)
-                processed = processed.Replace(kv.Key, kv.Value);
+            // 先把文件里写的 C 风格转义解码成真实字符，再统一做符号替换得到查找键。
+            // 这样 `\"`、`\r\n` 这类写法才可能命中
+            string decodedMatch = DecodeFileEscapes(matchText)
+                .Replace("#RainWorld.LINE#", "\r\n")
+                .Replace("#Environment.NewLine#", Environment.NewLine);
+            string processed = Tokenize(decodedMatch);
 
             // 创建条目
             var entry = new ExtTranslationData
             {
                 matchText = matchText,
-                replaceText = replaceText,
+                replaceText = DecodeFileEscapes(replaceText),
                 processedMatch = processed,
+                conditionKey = conditionPart,
                 conditions = conditions
             };
 
-            // 存入字典（若键已存在则覆盖，以最后加载的为准）
-            datas[processed] = entry;
+            // 同一个匹配文本可以有多条候选（不同条件）；
+            // 只有「匹配文本 + 条件」都相同时才覆盖（保持旧的"最后加载者胜"）。
+            List<ExtTranslationData> list;
+            if (!datas.TryGetValue(processed, out list))
+            {
+                list = new List<ExtTranslationData>();
+                datas[processed] = list;
+            }
+
+            int existing = list.FindIndex(e => e.conditionKey == entry.conditionKey);
+            if (existing >= 0)
+                list[existing] = entry;
+            else
+                list.Add(entry);
         }
 
         private static string InGameTranslator_Translate(On.InGameTranslator.orig_Translate orig, InGameTranslator self, string s)
@@ -205,36 +280,36 @@ namespace RWModTransUtils.Core
             if (string.IsNullOrEmpty(s)) return orig?.Invoke(self, s) ?? s;
 
             // 1. 对输入字符串进行转义，得到用于查找的键
-            string key = s;
-            foreach (var kv in TranslationSymbol)
-                key = key.Replace(kv.Key, kv.Value);
+            string key = Tokenize(s);
 
-            // 2. 检查是否有自定义替换条目
-            if (datas.TryGetValue(key, out var entry))
+            // 2. 检查是否有自定义替换条目。
+            //    同一个匹配文本可能有多条候选（不同模组各一条），按「后加载优先」逐个试条件。
+            List<ExtTranslationData> candidates;
+            if (datas.TryGetValue(key, out candidates))
             {
-                // 检查所有条件
-                bool allMet = true;
-                foreach (var condition in entry.conditions)
+                for (int i = candidates.Count - 1; i >= 0; i--)
                 {
-                    if (!condition())
-                    {
-                        allMet = false;
-                        break;
-                    }
-                }
+                    var entry = candidates[i];
 
-                if (allMet)
-                {
+                    bool allMet = true;
+                    foreach (var condition in entry.conditions)
+                    {
+                        if (!condition())
+                        {
+                            allMet = false;
+                            break;
+                        }
+                    }
+
+                    if (!allMet) continue;
+
                     // 3. 对替换文本进行解转义
-                    string replaceText = entry.replaceText;
-                    foreach (var kv in AntiTranslationSymbol)
-                        replaceText = replaceText.Replace(kv.Key, kv.Value);
-                    return replaceText;
+                    return Detokenize(entry.replaceText);
                 }
             }
 
-            // 4. 没有匹配或条件不满足：调用原方法
-            string result = orig?.Invoke(self, key) ?? s;
+            // 4. 没有匹配或条件不满足：调用原方法。
+            string result = orig?.Invoke(self, s) ?? s;
 
             // 5. 对原方法的结果进行解转义
             foreach (var kv in AntiTranslationSymbol)
